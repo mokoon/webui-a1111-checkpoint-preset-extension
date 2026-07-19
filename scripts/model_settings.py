@@ -202,6 +202,21 @@ def report_if_not_wired(demo, app):
     print(f"{LOG_PREFIX} WARNING: not wired at app_started; missing/unresolved: {missing}")
 
 
+def reset_component_refs():
+    """A1111 can rebuild the UI in-process (soft restart via 'Reload UI' / applying settings)
+    without reimporting this module, which would create fresh component objects while _wired
+    stayed True from the previous build and blocked re-wiring. Clear everything before each
+    UI build so the new components get captured and wired again."""
+    global _wired
+    _wired = False
+    components["checkpoint"] = None
+    for tabname in ("txt2img", "img2img"):
+        for field in FIELD_ORDER:
+            components[tabname][field] = None
+        buttons[tabname] = {"save": None, "delete": None, "status": None}
+
+
+script_callbacks.on_before_ui(reset_component_refs)
 script_callbacks.on_after_component(on_after_component)
 script_callbacks.on_app_started(report_if_not_wired)
 
